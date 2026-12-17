@@ -1,0 +1,67 @@
+{
+  "name": "dsh-pin-scopes",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Two mutually exclusive pin scopes for DSH sessions: global pin and workspace-only pin.",
+  "license": "MIT",
+  "author": "Kascox",
+  "homepage": "https://github.com/Kascox/dsh-pin-scopes#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kascox/dsh-pin-scopes.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Kascox/dsh-pin-scopes/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "pin",
+    "pinned-sessions",
+    "sidebar"
+  ],
+  "engines": {
+    "dsh": "0.3.0-rc.2"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "host.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    },
+    "compatibility": {
+      "dshReleases": {
+        "0.3.0-rc.2": "compatible"
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+- insert:
+    - id: session-pin-scopes
+      name: dsh-pin-scopes

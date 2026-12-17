@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Pin scopes",
+    "description": "Adds two mutually exclusive pin scopes to the session menu: pin globally to a fixed section above all workspaces, or pin within the session's workspace using DSH's native group pin. The global pin ledger is persisted by the plugin host."
+  }
+}
