@@ -1,6 +1,6 @@
 {
   "name": "dsh-pin-scopes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Two mutually exclusive pin scopes for DSH sessions: global pin and workspace-only pin.",
   "license": "MIT",
@@ -22,7 +22,7 @@
     "sidebar"
   ],
   "engines": {
-    "dsh": "0.3.0-rc.2"
+    "dsh": "0.3.0-rc.2 || 0.3.0-rc.4"
   },
   "exports": {
     ".": "./index.js",
@@ -60,7 +60,8 @@
     },
     "compatibility": {
       "dshReleases": {
-        "0.3.0-rc.2": "compatible"
+        "0.3.0-rc.2": "compatible",
+        "0.3.0-rc.4": "compatible"
       }
     }
   }

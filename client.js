@@ -15,23 +15,31 @@ window.__ModuleLoader__.load({
     const zh = {
       'section.title': '全局置顶',
       'row.unpin': '取消全局置顶',
+      'row.actions': '会话操作',
+      'row.pinLocal': '工作区内置顶',
+      'row.archive': '归档会话',
       'menu.pinGlobal': '全局置顶',
       'menu.unpinGlobal': '取消全局置顶',
       'menu.pinLocal': '工作区内置顶',
       'menu.unpinLocal': '取消工作区内置顶',
       'toast.pinFailed': '置顶失败，请稍后重试',
       'toast.unpinFailed': '取消置顶失败，请稍后重试',
+      'toast.archiveFailed': '无法归档此会话，请稍后重试',
       'toast.loadFailed': '读取全局置顶列表失败，稍后会自动重试',
     };
     const en = {
       'section.title': 'Pinned globally',
       'row.unpin': 'Unpin globally',
+      'row.actions': 'Session actions',
+      'row.pinLocal': 'Pin in workspace',
+      'row.archive': 'Archive session',
       'menu.pinGlobal': 'Pin globally',
       'menu.unpinGlobal': 'Unpin globally',
       'menu.pinLocal': 'Pin in workspace',
       'menu.unpinLocal': 'Unpin from workspace',
       'toast.pinFailed': 'Pin failed. Try again later.',
       'toast.unpinFailed': 'Unpin failed. Try again later.',
+      'toast.archiveFailed': 'Could not archive this session. Try again later.',
       'toast.loadFailed': 'Could not read global pins. Retrying shortly.',
     };
 
@@ -60,15 +68,23 @@ window.__ModuleLoader__.load({
       '.dsh-ps-row{box-sizing:border-box;display:flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 8px;border-radius:var(--dsw-radius-md,8px);color:var(--dsw-alias-label-primary,#eaeaea);cursor:pointer;user-select:none;}',
       '.dsh-ps-row:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14));}',
       '.dsh-ps-row.dsh-ps-selected{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14));}',
-      '.dsh-ps-row:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe));outline-offset:-2px;}',
+      '.dsh-ps-row.dsh-ps-menu-open{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14));}',
+      '.dsh-ps-open{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:32px;margin:0;padding:0;border:0;border-radius:inherit;background:0 0;color:inherit;font:inherit;text-align:left;cursor:pointer;}',
+      '.dsh-ps-open:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe));outline-offset:-2px;}',
       '.dsh-ps-pin{flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-tertiary,#8b8b8b);}',
       '.dsh-ps-row.dsh-ps-selected .dsh-ps-pin{color:var(--dsw-alias-state-business-primary,#4d6bfe);}',
       '.dsh-ps-title{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;line-height:20px;}',
       '.dsh-ps-workspace{flex:none;max-width:42%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--dsw-alias-label-tertiary,#8b8b8b);font-size:11px;line-height:16px;}',
-      '.dsh-ps-unpin{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:var(--dsw-radius-sm,6px);background:0 0;color:var(--dsw-alias-label-tertiary,#8b8b8b);cursor:pointer;opacity:0;}',
-      '.dsh-ps-row:hover .dsh-ps-unpin,.dsh-ps-row:focus-within .dsh-ps-unpin{opacity:1;}',
+      '.dsh-ps-actions{flex:none;display:none;align-items:center;gap:8px;margin-left:1px;}',
+      '.dsh-ps-row:hover .dsh-ps-workspace,.dsh-ps-row.dsh-ps-menu-open .dsh-ps-workspace,html[data-input-modality=\'keyboard\'] .dsh-ps-row:focus-within .dsh-ps-workspace{display:none;}',
+      '.dsh-ps-row:hover .dsh-ps-actions,.dsh-ps-row.dsh-ps-menu-open .dsh-ps-actions,html[data-input-modality=\'keyboard\'] .dsh-ps-row:focus-within .dsh-ps-actions{display:inline-flex;}',
+      '.dsh-ps-unpin{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:var(--dsw-radius-sm,6px);background:0 0;color:var(--dsw-alias-label-tertiary,#8b8b8b);cursor:pointer;opacity:1;}',
       '.dsh-ps-unpin:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.2));color:var(--dsw-alias-label-primary,#eaeaea);}',
-      '.dsh-ps-unpin:focus-visible{opacity:1;outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe));outline-offset:-2px;}',
+      '.dsh-ps-unpin:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe));outline-offset:-2px;}',
+      '.dsh-ps-iconButton{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:var(--dsw-radius-sm,6px);background:0 0;color:var(--dsw-alias-label-tertiary,#8b8b8b);cursor:pointer;}',
+      '.dsh-ps-iconButton:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.2));color:var(--dsw-alias-label-primary,#eaeaea);}',
+      '.dsh-ps-iconButton:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe));outline-offset:-2px;}',
+      '@media (hover:none){.dsh-ps-actions{display:inline-flex;}.dsh-ps-workspace{display:none;}}',
       '@container (max-width:150px){.dsh-ps-root{display:none;}}',
     ].join('');
 
@@ -84,6 +100,18 @@ window.__ModuleLoader__.load({
         width: size, height: size, viewBox: '0 0 24 24', fill: 'currentColor',
         'aria-hidden': 'true', focusable: 'false',
       }, h('path', { d: 'M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6z' }));
+    }
+
+    function ArchiveIcon({ size = 16 }) {
+      return h('svg', {
+        width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+        stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round',
+        'aria-hidden': 'true', focusable: 'false',
+      },
+        h('path', { d: 'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V8H4Z' }),
+        h('path', { d: 'M5.5 8v10A1.5 1.5 0 0 0 7 19.5h10a1.5 1.5 0 0 0 1.5-1.5V8' }),
+        h('path', { d: 'M9.5 12h5' }),
+      );
     }
 
     const strokeSvg = (children) => h('svg', {
@@ -273,9 +301,118 @@ window.__ModuleLoader__.load({
       return host;
     }
 
+    const defaultRenderFactorySlot = () => null;
+    const defaultUseContextMenu = () => ({ getTriggerProps: (target, handlers = {}) => handlers });
+    const defaultUseSessionAccess = () => true;
+    const defaultRowAction = () => {};
+
+    /**
+     * A global-pin row reuses DSH's context-menu trigger and adds the core
+     * session quick actions without depending on workspace-private child slots.
+     */
+    function GlobalPinRow(props) {
+      const {
+        row, currentId, t, uiWorkspace, ownerToken, onUnpinRow,
+        onPinLocalRow = defaultRowAction,
+        onArchiveRow = defaultRowAction,
+        canArchiveQuick = false,
+        renderFactorySlot = defaultRenderFactorySlot,
+        useContextMenu = defaultUseContextMenu,
+        useSessionAccess = defaultUseSessionAccess,
+        contextMenuOpener,
+      } = props;
+      const opener = `${ownerToken}:row:${row.id}`;
+      const getTriggerProps = useContextMenu().getTriggerProps;
+      const subscribeOpener = React.useCallback((notify) => {
+        if (typeof contextMenuOpener?.subscribe !== 'function') return () => {};
+        return contextMenuOpener.subscribe(notify);
+      }, [contextMenuOpener]);
+      const menuOpen = React.useSyncExternalStore(
+        subscribeOpener,
+        () => (contextMenuOpener?.getSnapshot?.() ?? null) === opener,
+        () => false,
+      );
+      const target = { kind: 'session', value: { sessionId: row.id, displayTitle: row.rawTitle } };
+      const openRow = () => { uiWorkspace.openSession(row.id); };
+      const canArchive = useSessionAccess(row.id, 'workspace/archiveSession');
+      const canPinLocal = useSessionAccess(row.id, 'workspace/pinSession');
+      const triggerProps = getTriggerProps(target, { tabIndex: -1 }, opener);
+      const className = [
+        'dsh-ps-row',
+        currentId === row.id ? 'dsh-ps-selected' : '',
+        menuOpen ? 'dsh-ps-menu-open' : '',
+      ].filter(Boolean).join(' ');
+      const label = row.workspaceTitle ? `${row.title} — ${row.workspaceTitle}` : row.title;
+      return h('div', {
+        ...triggerProps,
+        role: 'group',
+        tabIndex: -1,
+        className,
+        'data-pin-scopes-session-id': row.id,
+      },
+        h('button', {
+          type: 'button',
+          className: 'dsh-ps-open',
+          title: label,
+          'aria-label': label,
+          'aria-current': currentId === row.id ? 'page' : undefined,
+          onClick: openRow,
+        },
+          h('span', { className: 'dsh-ps-pin' }, h(PinFillIcon, { size: 14 })),
+          h('span', { className: 'dsh-ps-title' }, row.title),
+          row.workspaceTitle !== '' ? h('span', { className: 'dsh-ps-workspace' }, row.workspaceTitle) : null,
+        ),
+        h('span', {
+          className: 'dsh-ps-actions',
+          onClick: (event) => { event.stopPropagation(); },
+        },
+          renderFactorySlot('contextMenu.button', {
+            target,
+            label: `${t('row.actions')}: ${row.title}`,
+            size: 'row',
+            opener,
+          }),
+          canArchiveQuick && canArchive ? h('button', {
+            type: 'button',
+            className: 'dsh-ps-iconButton',
+            title: t('row.archive'),
+            'aria-label': `${t('row.archive')}: ${row.title}`,
+            onClick: (event) => {
+              event.stopPropagation();
+              onArchiveRow(row.id);
+            },
+          }, h(ArchiveIcon, { size: 16 })) : null,
+          canPinLocal ? h('button', {
+            type: 'button',
+            className: 'dsh-ps-iconButton',
+            title: t('row.pinLocal'),
+            'aria-label': `${t('row.pinLocal')}: ${row.title}`,
+            onClick: (event) => {
+              event.stopPropagation();
+              onPinLocalRow(row.id);
+            },
+          }, h(LocalIcon)) : null,
+          h('button', {
+            type: 'button',
+            className: 'dsh-ps-unpin',
+            title: t('row.unpin'),
+            'aria-label': `${t('row.unpin')}: ${row.title}`,
+            onClick: (event) => {
+              event.stopPropagation();
+              onUnpinRow(row.id);
+            },
+          }, h(CloseIcon, { size: 12 })),
+        ),
+      );
+    }
+
     function GlobalPinSection(props) {
-      const { store, t, workspaces, sessions, uiWorkspace, panelActive, ownerToken, onUnpinRow } = props;
-      const [host, setHost] = React.useState(null);
+      const {
+        store, t, workspaces, sessions, uiWorkspace, panelActive, ownerToken, onUnpinRow,
+        onPinLocalRow, onArchiveRow, canArchiveQuick, useSessionAccess,
+        renderFactorySlot, useContextMenu, contextMenuOpener,
+      } = props;
+      const [host, setHost] = React.useState(() => mountHost(ownerToken));
 
       React.useEffect(() => {
         setHost(mountHost(ownerToken));
@@ -337,7 +474,12 @@ window.__ModuleLoader__.load({
           if (summary === undefined || summary.blank || archived.has(id) || summary.origin === 'subagent' || summary.origin === 'side') continue;
           const owner = workspaceState.items.find(item => item.sessionIds.includes(id));
           const workspaceTitle = owner === undefined ? '' : (owner.title?.trim() || basename(owner.path));
-          rows.push({ id, title: summary.displayTitle || summary.title || id, workspaceTitle });
+          rows.push({
+            id,
+            title: summary.displayTitle || summary.title || id,
+            rawTitle: (summary.title ?? '').trim(),
+            workspaceTitle,
+          });
         }
       }
       const currentId = panelActive ? null : currentSessionId(sessionState);
@@ -349,36 +491,22 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dsh-ps-heading' }, t('section.title')),
           h('span', { className: 'dsh-ps-count' }, String(rows.length)),
         ),
-        h('div', { className: 'dsh-ps-list' }, rows.map(row => h('div', {
+        h('div', { className: 'dsh-ps-list' }, rows.map(row => h(GlobalPinRow, {
           key: row.id,
-          role: 'button',
-          tabIndex: 0,
-          className: currentId === row.id ? 'dsh-ps-row dsh-ps-selected' : 'dsh-ps-row',
-          title: row.workspaceTitle ? `${row.title} — ${row.workspaceTitle}` : row.title,
-          'aria-label': row.workspaceTitle ? `${row.title} — ${row.workspaceTitle}` : row.title,
-          'aria-current': currentId === row.id ? 'page' : undefined,
-          onClick: () => uiWorkspace.openSession(row.id),
-          onKeyDown: (event) => {
-            if (event.target !== event.currentTarget) return;
-            if (event.key !== 'Enter' && event.key !== ' ') return;
-            event.preventDefault();
-            uiWorkspace.openSession(row.id);
-          },
-        },
-          h('span', { className: 'dsh-ps-pin' }, h(PinFillIcon, { size: 14 })),
-          h('span', { className: 'dsh-ps-title' }, row.title),
-          row.workspaceTitle !== '' ? h('span', { className: 'dsh-ps-workspace' }, row.workspaceTitle) : null,
-          h('button', {
-            type: 'button',
-            className: 'dsh-ps-unpin',
-            title: t('row.unpin'),
-            'aria-label': `${t('row.unpin')}: ${row.title}`,
-            onClick: (event) => {
-              event.stopPropagation();
-              onUnpinRow(row.id);
-            },
-          }, h(CloseIcon, { size: 12 })),
-        ))),
+          row,
+          currentId,
+          t,
+          uiWorkspace,
+          ownerToken,
+          onUnpinRow,
+          onPinLocalRow,
+          onArchiveRow,
+          canArchiveQuick,
+          renderFactorySlot,
+          useContextMenu,
+          useSessionAccess,
+          contextMenuOpener,
+        }))),
       );
       return ReactDOM.createPortal(root, host);
     }
@@ -506,6 +634,48 @@ window.__ModuleLoader__.load({
         });
       }
 
+      function pinLocalFromRow(sessionId) {
+        perform('pinLocal', sessionId).catch((error) => {
+          console.warn('[dsh-pin-scopes] pin in workspace failed:', error);
+          ctx.contextMenus.notify(t('toast.pinFailed'), false);
+        });
+      }
+
+      function archiveFromRow(sessionId) {
+        const fail = (error) => {
+          console.warn('[dsh-pin-scopes] archive failed:', error);
+          ctx.contextMenus.notify(t('toast.archiveFailed'), false);
+        };
+        if (typeof ctx.contextMenus.resolve !== 'function') {
+          fail(new Error('context menu action resolution is unavailable'));
+          return;
+        }
+        const summary = ctx.sessions.list.getSnapshot().byId[sessionId];
+        const target = {
+          kind: 'session',
+          value: { sessionId, displayTitle: (summary?.title ?? '').trim() },
+        };
+        let occurrence;
+        try {
+          occurrence = ctx.contextMenus.resolve(target);
+        } catch (error) {
+          fail(error);
+          return;
+        }
+        // Selecting the built-in action keeps its exact behavior, including the
+        // confirmation dialog when a running Session must stop work to archive.
+        Promise.resolve(occurrence.ready).then(() => {
+          try {
+            const available = occurrence.source.getSnapshot()
+              .some(action => action.id === 'session.archive/archive');
+            if (!available) throw new Error('native archive action unavailable');
+            occurrence.select('session.archive/archive');
+          } finally {
+            occurrence.dispose();
+          }
+        }).catch(fail);
+      }
+
       ctx.effect(() => {
         const offStore = store.subscribe(refresh);
         const offWorkspaces = ctx.workspaces.list.subscribe(refresh);
@@ -595,7 +765,11 @@ window.__ModuleLoader__.load({
         sessions: ctx.sessions,
         uiWorkspace: ctx.uiWorkspace,
         ownerToken,
+        contextMenuOpener: ctx.contextMenus.opener,
         onUnpinRow: unpinFromRow,
+        onPinLocalRow: pinLocalFromRow,
+        onArchiveRow: archiveFromRow,
+        canArchiveQuick: typeof ctx.contextMenus.resolve === 'function',
       })));
 
       // Hide the shipped single-scope pin row while our two explicit scoped actions are shown.

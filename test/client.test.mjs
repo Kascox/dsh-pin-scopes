@@ -48,8 +48,8 @@ const plugin = definition.factory((name) => {
       useCallback(fn) {
         return fn;
       },
-      useSyncExternalStore() {
-        return '';
+      useSyncExternalStore(_subscribe, getSnapshot) {
+        return typeof getSnapshot === 'function' ? getSnapshot() : '';
       },
       useRef(value) {
         return { current: value };
@@ -74,6 +74,66 @@ async function waitFor(check, timeout = 500) {
     if (Date.now() - started > timeout) throw new Error('timed out waiting for condition');
     await tick();
   }
+}
+
+function fakeDocument() {
+  const anchor = { parentElement: null };
+  const parent = {
+    inserted: [],
+    insertBefore(node, before) {
+      node.parentElement = parent;
+      node.nextSibling = before;
+      parent.inserted.push(node);
+    },
+  };
+  anchor.parentElement = parent;
+  const created = [];
+  const document = {
+    head: { appendChild() {} },
+    body: {},
+    querySelector(selector) {
+      return selector === '[data-slot="sidebar.workspaces"]' ? anchor : null;
+    },
+    getElementById(id) {
+      if (id !== 'dsh-pin-scopes-host') return null;
+      return created.find(node => node.id === id) ?? null;
+    },
+    createElement(tagName) {
+      const node = {
+        tagName: tagName.toUpperCase(),
+        id: '',
+        parentElement: null,
+        nextSibling: null,
+        attributes: {},
+        setAttribute(name, value) { this.attributes[name] = value; },
+        getAttribute(name) { return this.attributes[name] ?? null; },
+        remove() {},
+      };
+      created.push(node);
+      return node;
+    },
+  };
+  return { document, created, anchor, parent };
+}
+
+function expand(node) {
+  if (Array.isArray(node)) return node.map(expand);
+  if (node === null || typeof node !== 'object') return node;
+  if (typeof node.type === 'function') return expand(node.type(node.props ?? {}));
+  if (node.node !== undefined && node.host !== undefined) return { ...node, node: expand(node.node) };
+  return { ...node, children: (node.children ?? []).map(expand) };
+}
+
+function findNodes(node, predicate, found = []) {
+  if (Array.isArray(node)) {
+    for (const item of node) findNodes(item, predicate, found);
+    return found;
+  }
+  if (node === null || typeof node !== 'object') return found;
+  if (predicate(node)) found.push(node);
+  for (const child of node.children ?? []) findNodes(child, predicate, found);
+  if (node.node !== undefined) findNodes(node.node, predicate, found);
+  return found;
 }
 
 function fakeFetch(ledger) {
@@ -102,7 +162,13 @@ function fakeFetch(ledger) {
   return { fetchImpl, calls };
 }
 
-function setup({ initialPinned = [], initialGlobal = [], sessions = ['s1', 's2', 's3'] } = {}) {
+function setup({
+  initialPinned = [],
+  initialGlobal = [],
+  sessions = ['s1', 's2', 's3'],
+  resolveMenu = true,
+  archiveActionAvailable = true,
+} = {}) {
   const ledger = [...initialGlobal];
   const { fetchImpl, calls } = fakeFetch(ledger);
   const previousFetch = globalThis.fetch;
@@ -116,6 +182,8 @@ function setup({ initialPinned = [], initialGlobal = [], sessions = ['s1', 's2',
   const cleanups = [];
   const opens = [];
   const actionLog = [];
+  const contextMenuOpener = createObservable(null);
+  const resolutions = [];
 
   const workspaceList = createObservable({
     phase: 'ready',
@@ -181,6 +249,26 @@ function setup({ initialPinned = [], initialGlobal = [], sessions = ['s1', 's2',
     },
     contextMenus: {
       active: createObservable(null),
+      opener: contextMenuOpener,
+      resolve(target) {
+        const occurrence = {
+          target,
+          ready: Promise.resolve(),
+          disposed: false,
+          selected: null,
+          source: {
+            getSnapshot: () => (archiveActionAvailable ? [{ id: 'session.archive/archive', label: '归档会话' }] : []),
+          },
+          select(id) {
+            this.selected = id;
+          },
+          dispose() {
+            this.disposed = true;
+          },
+        };
+        resolutions.push(occurrence);
+        return occurrence;
+      },
       register(contribution) {
         contributions.push(contribution);
         return () => {};
@@ -201,6 +289,7 @@ function setup({ initialPinned = [], initialGlobal = [], sessions = ['s1', 's2',
       if (typeof cleanup === 'function') cleanups.push({ label, cleanup });
     },
   };
+  if (!resolveMenu) delete ctx.contextMenus.resolve;
 
   plugin.apply(ctx);
 
@@ -226,6 +315,8 @@ function setup({ initialPinned = [], initialGlobal = [], sessions = ['s1', 's2',
     cleanups,
     opens,
     actionLog,
+    contextMenuOpener,
+    resolutions,
     resolve,
     labels,
     action,
@@ -237,6 +328,53 @@ function setup({ initialPinned = [], initialGlobal = [], sessions = ['s1', 's2',
       else globalThis.fetch = previousFetch;
     },
   };
+}
+
+function renderGlobalRows(env, overrides = {}) {
+  const doc = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = doc.document;
+  const factoryCalls = [];
+  const slotCalls = [];
+  const triggerCalls = [];
+  const slotProps = {
+    useContextMenu() {
+      return {
+        getTriggerProps(target, handlers = {}, opener) {
+          const props = { ...handlers, 'data-menu-target': target, 'data-menu-opener': opener };
+          triggerCalls.push({ target, handlers, opener, props });
+          return props;
+        },
+      };
+    },
+    renderFactorySlot(name, input) {
+      factoryCalls.push({ name, input });
+      return { type: 'factory-slot', name, input };
+    },
+    renderSlot(name, input) {
+      slotCalls.push({ name, input });
+      return { type: 'list-slot', name, input };
+    },
+    ...overrides,
+  };
+  try {
+    const tree = expand(env.overlays[0].component(slotProps));
+    return {
+      tree,
+      doc,
+      factoryCalls,
+      slotCalls,
+      triggerCalls,
+      restore() {
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+      },
+    };
+  } catch (error) {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+    throw error;
+  }
 }
 
 test('registers icons, overlay and session contribution', async () => {
@@ -256,6 +394,170 @@ test('registers icons, overlay and session contribution', async () => {
     assert.equal(env.overlays[0].entry.id, 'session-pin-scopes');
     assert.equal(env.contributions[0].target, 'session');
   } finally {
+    env.restore();
+  }
+});
+
+test('global rows reuse the native overflow menu and provide working quick actions', async () => {
+  const env = setup({ initialGlobal: ['s1'] });
+  let rendered;
+  try {
+    await env.ready();
+    rendered = renderGlobalRows(env);
+    const row = findNodes(rendered.tree, node => node.props?.className?.split(' ').includes('dsh-ps-row') === true)[0];
+    assert.ok(row, 'global row rendered');
+    assert.equal(row.props.role, 'group');
+    assert.equal(row.props.tabIndex, -1);
+    assert.equal(row.props.className.includes('dsh-ps-menu-open'), false);
+    const openButton = findNodes(row, node => node.props?.className === 'dsh-ps-open')[0];
+    assert.ok(openButton, 'dedicated open button rendered');
+    assert.equal(openButton.type, 'button');
+    assert.equal(openButton.props['aria-label'], '会话 s1 — 工作区 A');
+
+    const actions = findNodes(row, node => node.props?.className === 'dsh-ps-actions')[0];
+    assert.ok(actions, 'global row action strip rendered');
+    assert.equal(actions.children[0].type, 'factory-slot');
+    assert.equal(actions.children[0].name, 'contextMenu.button');
+
+    assert.equal(rendered.factoryCalls.length, 1);
+    assert.equal(rendered.factoryCalls[0].name, 'contextMenu.button');
+    assert.deepEqual(rendered.factoryCalls[0].input.target, {
+      kind: 'session',
+      value: { sessionId: 's1', displayTitle: '会话 s1' },
+    });
+    assert.equal(rendered.factoryCalls[0].input.size, 'row');
+    assert.equal(rendered.factoryCalls[0].input.label, '会话操作: 会话 s1');
+    assert.equal(rendered.slotCalls.length, 0, 'rows do not rely on workspace-private child slots');
+    assert.equal(rendered.triggerCalls.length, 1);
+    assert.deepEqual(rendered.triggerCalls[0].target, rendered.factoryCalls[0].input.target);
+    assert.equal(rendered.triggerCalls[0].opener, rendered.factoryCalls[0].input.opener);
+    assert.equal(row.props['data-menu-opener'], rendered.factoryCalls[0].input.opener);
+
+    let stopped = 0;
+    actions.props.onClick({ stopPropagation() { stopped += 1; } });
+    assert.equal(stopped, 1);
+    openButton.props.onClick();
+    assert.deepEqual(env.opens, ['s1']);
+
+    const buttons = findNodes(actions, node => node.type === 'button');
+    assert.equal(buttons.length, 3);
+    const archive = buttons.find(node => node.props['aria-label'] === '归档会话: 会话 s1');
+    const pinLocal = buttons.find(node => node.props['aria-label'] === '工作区内置顶: 会话 s1');
+    const unpin = findNodes(actions, node => node.type === 'button' && node.props?.className === 'dsh-ps-unpin')[0];
+    assert.ok(archive, 'archive quick action rendered');
+    assert.ok(pinLocal, 'pin-in-workspace quick action rendered');
+    assert.ok(unpin, 'explicit unpin action remains available');
+
+    archive.props.onClick({ stopPropagation() { stopped += 1; } });
+    assert.equal(stopped, 2);
+    await waitFor(() => env.resolutions.length === 1 && env.resolutions[0].selected !== null);
+    assert.deepEqual(env.resolutions[0].target, rendered.factoryCalls[0].input.target);
+    assert.equal(env.resolutions[0].selected, 'session.archive/archive');
+    assert.equal(env.resolutions[0].disposed, true);
+
+    pinLocal.props.onClick({ stopPropagation() { stopped += 1; } });
+    assert.equal(stopped, 3);
+    await waitFor(() => env.workspaceList.getSnapshot().pinnedSessionIds.includes('s1'));
+    assert.deepEqual(env.ledger, []);
+
+    unpin.props.onClick({ stopPropagation() { stopped += 1; } });
+    assert.equal(stopped, 4);
+  } finally {
+    rendered?.restore();
+    env.restore();
+  }
+});
+
+test('global rows hide quick actions that the current session access forbids', async () => {
+  const env = setup({ initialGlobal: ['s1'] });
+  let rendered;
+  try {
+    await env.ready();
+    rendered = renderGlobalRows(env, {
+      useSessionAccess: (_sessionId, action) => action !== 'workspace/archiveSession',
+    });
+    const actions = findNodes(rendered.tree, node => node.props?.className === 'dsh-ps-actions')[0];
+    assert.ok(actions, 'global row action strip rendered');
+    assert.equal(findNodes(actions, node => node.props?.['aria-label'] === '归档会话: 会话 s1').length, 0);
+    assert.equal(findNodes(actions, node => node.props?.['aria-label'] === '工作区内置顶: 会话 s1').length, 1);
+    assert.equal(findNodes(actions, node => node.props?.className === 'dsh-ps-unpin').length, 1);
+  } finally {
+    rendered?.restore();
+    env.restore();
+  }
+});
+
+test('archive quick action stays hidden when the native action resolver is unavailable', async () => {
+  const env = setup({ initialGlobal: ['s1'], resolveMenu: false });
+  let rendered;
+  try {
+    await env.ready();
+    rendered = renderGlobalRows(env);
+    const actions = findNodes(rendered.tree, node => node.props?.className === 'dsh-ps-actions')[0];
+    assert.ok(actions, 'global row action strip rendered');
+    assert.equal(findNodes(actions, node => node.props?.['aria-label'] === '归档会话: 会话 s1').length, 0);
+    assert.equal(findNodes(actions, node => node.props?.['aria-label'] === '工作区内置顶: 会话 s1').length, 1);
+    assert.equal(findNodes(actions, node => node.props?.className === 'dsh-ps-unpin').length, 1);
+  } finally {
+    rendered?.restore();
+    env.restore();
+  }
+});
+
+test('archive quick action reports failure when the native action is unavailable', async () => {
+  const env = setup({ initialGlobal: ['s1'], archiveActionAvailable: false });
+  let rendered;
+  try {
+    await env.ready();
+    rendered = renderGlobalRows(env);
+    const archive = findNodes(rendered.tree, node => node.props?.['aria-label'] === '归档会话: 会话 s1')[0];
+    assert.ok(archive, 'archive quick action rendered');
+    archive.props.onClick({ stopPropagation() {} });
+    await waitFor(() => env.notifications.some(item => item.text === '无法归档此会话，请稍后重试' && item.success === false));
+  } finally {
+    rendered?.restore();
+    env.restore();
+  }
+});
+
+test('the shared menu opener keeps the matching global row action strip open', async () => {
+  const env = setup({ initialGlobal: ['s1', 's2'] });
+  let first;
+  let second;
+  try {
+    await env.ready();
+    first = renderGlobalRows(env);
+    const firstTrigger = first.triggerCalls.find(call => call.target.value.sessionId === 's1');
+    assert.ok(firstTrigger, 's1 has a menu trigger');
+    env.contextMenuOpener.set(firstTrigger.opener);
+    second = renderGlobalRows(env);
+    const rows = findNodes(second.tree, node => node.props?.className?.split(' ').includes('dsh-ps-row') === true);
+    const s1 = rows.find(node => node.props['data-pin-scopes-session-id'] === 's1');
+    const s2 = rows.find(node => node.props['data-pin-scopes-session-id'] === 's2');
+    assert.equal(s1.props.className.includes('dsh-ps-menu-open'), true);
+    assert.equal(s2.props.className.includes('dsh-ps-menu-open'), false);
+  } finally {
+    first?.restore();
+    second?.restore();
+    env.restore();
+  }
+});
+
+test('global rows retain core quick actions when no native slot renderer is supplied', async () => {
+  const env = setup({ initialGlobal: ['s1'] });
+  const doc = fakeDocument();
+  const previousDocument = globalThis.document;
+  globalThis.document = doc.document;
+  try {
+    await env.ready();
+    const tree = expand(env.overlays[0].component({}));
+    const actions = findNodes(tree, node => node.props?.className === 'dsh-ps-actions')[0];
+    assert.ok(actions, 'action strip rendered without optional slot props');
+    assert.equal(findNodes(actions, node => node.props?.className === 'dsh-ps-unpin').length, 1);
+    assert.equal(findNodes(actions, node => node.props?.className === 'dsh-ps-iconButton').length, 2);
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
     env.restore();
   }
 });
